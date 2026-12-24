@@ -2,8 +2,7 @@ import {
   Component,
   Input,
   ViewChild,
-  ChangeDetectorRef, OnInit,
-  ChangeDetectionStrategy
+  ChangeDetectorRef, OnInit, signal
 } from '@angular/core';
 import { DxDropDownBoxComponent, DxDataGridComponent } from 'devextreme-angular';
 import type { DxDataGridTypes } from 'devextreme-angular/ui/data-grid';
@@ -19,7 +18,6 @@ import { DxTemplateModule } from 'devextreme-angular/core';
 @Component({
   selector: 'app-drop-down-grid',
   imports: [DxDropDownBoxModule, DxDataGridModule, DxSelectBoxModule, DxNumberBoxModule, DxTemplateModule],
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './drop-down-grid.html',
 })
 export class DropDownGridComponent implements OnInit {
@@ -41,11 +39,11 @@ export class DropDownGridComponent implements OnInit {
 
   selectedRowKeys: number[] = [];
 
-  focusedRowKey: number | null = null;
+  readonly focusedRowKey = signal<number | null>(null);
 
   focusedRowIndex = 0;
 
-  gridBoxOpened = false;
+  readonly gridBoxOpened = signal(false);
 
   gridFirstLoadCompleted = false;
 
@@ -60,7 +58,7 @@ export class DropDownGridComponent implements OnInit {
   ngOnInit(): void {
     this.dropDownValue = this.selectedRowKey;
     this.selectedRowKeys = [this.selectedRowKey];
-    this.focusedRowKey = this.selectedRowKey;
+    this.focusedRowKey.set(this.selectedRowKey);
   }
 
   focusInput(): void {
@@ -72,9 +70,9 @@ export class DropDownGridComponent implements OnInit {
   onDropDownValueChanged(args: DxDropDownBoxTypes.ValueChangedEvent): void {
     if (this.searchTimer) clearTimeout(this.searchTimer);
     this.selectedRowKeys = args.value ? [args.value] : [];
-    this.focusedRowKey = args.value ? args.value : null;
+    this.focusedRowKey.set(args.value ? args.value : null);
     if (args.value) {
-      this.gridBoxOpened = false;
+      this.gridBoxOpened.set(false);
     }
   }
 
@@ -100,14 +98,14 @@ export class DropDownGridComponent implements OnInit {
   onInput(e: DxDropDownBoxTypes.InputEvent): void {
     if (this.searchTimer) clearTimeout(this.searchTimer);
     this.searchTimer = setTimeout(() => {
-      if (!this.gridBoxOpened) this.gridBoxOpened = true;
+      if (!this.gridBoxOpened()) this.gridBoxOpened.set(true);
       const text = e.component.option('text');
       this.dataSource.searchValue(text ?? null);
       if (this.isSearchIncomplete(e.component)) {
         const onChanged = (): void => {
           const items = this.dataSource.items();
           if (items.length > 0) {
-            this.focusedRowKey = items[0].OrderNumber;
+            this.focusedRowKey.set(items[0].OrderNumber);
           }
           this.focusInput();
           this.dataSource.off('changed', onChanged);
@@ -172,7 +170,7 @@ export class DropDownGridComponent implements OnInit {
     if (resetValue) {
       const firstKey = this.dataGrid.instance.getKeyByRowIndex(0);
       this.selectedRowKeys = [firstKey];
-      this.focusedRowKey = firstKey;
+      this.focusedRowKey.set(firstKey);
     }
   }
 
@@ -193,15 +191,16 @@ export class DropDownGridComponent implements OnInit {
   }
 
   dataGridKeyDown(e: DxDataGridTypes.KeyDownEvent): void {
-    if (e.event?.key === 'Enter' && this.focusedRowKey) {
-      this.selectedRowKeys = [this.focusedRowKey];
+    const focusedRowKey = this.focusedRowKey();
+    if (e.event?.key === 'Enter' && focusedRowKey) {
+      this.selectedRowKeys = [focusedRowKey];
     }
   }
 
   onDropDownBoxKeyDown(e: DxDropDownBoxTypes.KeyDownEvent): void {
     const dropDownBox = e.component;
     if (e.event?.key !== 'ArrowDown') return;
-    if (!this.gridBoxOpened) {
+    if (!this.gridBoxOpened()) {
       dropDownBox.open();
     } else if (this.dataGrid?.instance) {
       this.dataGrid.instance.focus();
