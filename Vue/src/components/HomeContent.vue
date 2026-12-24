@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import 'devextreme/dist/css/dx.light.css';
+import 'devextreme/dist/css/dx.fluent-next.blue.light.css';
 import { ref } from 'vue';
 import { DataSource } from 'devextreme-vue/common/data';
 import DxSelectBox, { type DxSelectBoxTypes } from 'devextreme-vue/select-box';
