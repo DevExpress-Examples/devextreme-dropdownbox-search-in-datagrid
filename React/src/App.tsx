@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from 'react';
-import 'devextreme/dist/css/dx.light.css';
+import 'devextreme/dist/css/dx.fluent-next.blue.light.css';
 import './App.css';
 import { DataSource } from 'devextreme-react/common/data';
 import SelectBox, { type SelectBoxTypes } from 'devextreme-react/select-box';
